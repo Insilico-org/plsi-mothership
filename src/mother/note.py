@@ -17,7 +17,8 @@ DOI = r"\b10\.\d{4,9}/[A-Za-z0-9._;()/:-]+"
 # the forms a `report` masks (WIRE §3), per rule; every other rule sees the report unmasked
 CITATION = re.compile(r"(?i:\b(?:pmids?|pubmed)[:\s#]*\d{1,8}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)\d{1,8})*\b"
                       r"|\bNCT\d{8}\b)|" + DOI + r"|\b\d+\.\d+(?:\s*[-\u2013]\s*|\s+to\s+)\d+\.\d+\b"
-                      r"|\b\d{1,2}(?:\.\d+)?%\s*CI\b|\bchr(?:2[0-2]|1\d|[1-9]|[XYM]):\d+(?:-\d+)?|\bENS[A-Z]*[GTPE]\d{11}\b"
+                      r"|\b\d{1,2}(?:\.\d+)?%\s*CI\b|\bchr(?:2[0-2]|1\d|[1-9]|[XYM]):\d+(?:-\d+)?"
+                      r"|\b(?:chr)?(?:2[0-2]|1\d|[1-9]|[XYM]|MT)[:_-]\d+[:_-][ACGTN]+[:_-][ACGTN]+\b|\bENS[A-Z]*[GTPE]\d{11}\b"
                       r"|\b[OPQ][0-9][A-Z0-9]{3}[0-9]\b|\brs\d{3,10}\b|\bc[gh]\d{8}\b")
 # a statistic, blanked for `id_number` only: a decimal mean with a decimal SD or SEM, 7.4 (0.3) or -0.3 (0.4), alone
 # (nothing digit-like before or after), and a p-value, p < 0.05
@@ -40,7 +41,7 @@ MAX_TAGS = 5
 MESH = re.compile(r"D\d{6}(?:\d{3})?")
 TREE = re.compile(r"[A-Z]\d{2}(?:\.\d{3})*")
 MAX_FILES = 20
-FILE_TYPES = ("csv", "tsv", "md", "json")
+FILE_TYPES = ("csv", "tsv", "md", "json", "svg")  # an svg: drawn shapes and text only (mother.svg)
 FILE_NAME = re.compile(rf"[a-z0-9][a-z0-9_-]{{0,79}}\.(?:{'|'.join(FILE_TYPES)})")
 DRIVE_FILE = re.compile(r"[A-Za-z0-9_-]{20,80}")
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

@@ -1,4 +1,5 @@
-"""Checks on a research file before anyone opens it: text types only, size cap, formulas, charts, text rules."""
+"""Checks on a research file before anyone opens it: text types only, size cap, formulas, charts, SVG figures of
+shapes and text, text rules."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ import io
 import json
 from typing import Any
 
-from mother import gate, note
+from mother import gate, note, svg
 from mother.errors import Refused, violation
 
 MAX_BYTES = 9_000_000
@@ -20,7 +21,7 @@ def _kind(name: str, data: bytes) -> str:
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in note.FILE_TYPES:
         names = f"{', '.join(note.FILE_TYPES[:-1])} and {note.FILE_TYPES[-1]}"
-        raise Refused(f"only {names} files are taken: no images, video or audio", code="BAD_FILE_TYPE")
+        raise Refused(f"only {names} files are taken: no pictures, video or audio", code="BAD_FILE_TYPE")
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -85,6 +86,12 @@ def check(name: str, data: bytes) -> dict[str, Any]:
         if isinstance(schema, str) and schema.startswith(VEGA_LITE):
             _chart(found)
         rules = set().union(*(_hits(s) for _, _, s, _, _ in found if s != schema))
+    elif kind == "svg":
+        try:
+            words = svg.texts(text)
+        except svg.BadSvg as e:
+            raise Refused(f"an SVG figure holds only drawn shapes and text: {e}", code="BAD_SVG") from None
+        rules = set().union(*(_hits(w) for w in words))
     elif kind in ("csv", "tsv"):
         delimiter = "," if kind == "csv" else "\t"
         rows = list(csv.reader(io.StringIO(text), delimiter=delimiter))

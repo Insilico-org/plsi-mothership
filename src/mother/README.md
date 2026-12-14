@@ -5,7 +5,7 @@
 
 | Area | Modules |
 |---|---|
-| Wire checks | `gate` (every message, WIRE §3), `contribution` (a contribution's coded fields), `note` (a research note's context, files and project), `flags` (warnings, never refusals), `filecheck` and `bundle` (data files) |
+| Wire checks | `gate` (every message, WIRE §3), `contribution` (a contribution's coded fields), `note` (a research note's context, files and project), `flags` (warnings, never refusals), `filecheck`, `svg` (SVG figures of shapes and text) and `bundle` (data files) |
 | Intake | `intake` (relayed messages: contributions, withdrawals, registry updates, the findings ledger), `mail` (parsing emails and saving digests), `research` (§7), `feedback` (§8), `fetch` (Drive files) |
 | Decisions | `notes` (registry updates), `findings` and `ledger` (the findings ledger), `audit` (the access log and the steward check) |
 | Results | `release`, `catalog`, `stats` (the §5 analysis ops), `publish`, `report`, `dashboard` (the stewards' Google Sheet) |

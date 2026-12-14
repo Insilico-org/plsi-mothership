@@ -120,7 +120,7 @@ release sends the same value.
     `bad_source`; a source id in these strict public forms is also exempt from `exact_date` (preprint DOIs hold
     `2023.12.02`).
     So is `items[].support|against|risks[].source.id`, which must name one of the item's `sources`.
-- **A research note's `files`:** `name` is `[a-z0-9][a-z0-9_-]{0,79}` with `.csv`, `.tsv`, `.md` or `.json`, unique
+- **A research note's `files`:** `name` is `[a-z0-9][a-z0-9_-]{0,79}` with `.csv`, `.tsv`, `.md`, `.json` or `.svg`, unique
   in the note and exempt from `url` only; `sha256` is 64 lowercase hex digits and `drive_id` a Drive file id
   (`[A-Za-z0-9_-]{20,80}`), both exempt from `exact_date` and `id_number`.
 - **A research note's `report`** gets every string rule; a violation's path is `report[<line>]` (the 1-based line
@@ -130,7 +130,8 @@ release sends the same value.
     2 and 3`); `NCT\d{8}`; a DOI `10\.\d{4,9}/[A-Za-z0-9._;()/:-]+` (never `@ ? = + & %`);
   - ranges and intervals: a decimal number, `-` or `–` or ` to `, a decimal number (`0.71-0.95`, `0.71 to 0.95`),
     and a confidence level `\d{1,2}(\.\d+)?%\s*CI` (`95% CI`);
-  - genome coordinates `chr<1-22|X|Y|M>:<digits>(-<digits>)?`; Ensembl `ENS[A-Z]*[GTPE]\d{11}`, UniProt
+  - genome coordinates `chr<1-22|X|Y|M>:<digits>(-<digits>)?`, and variant ids with their alleles, `chr` optional,
+    `:`, `_` or `-` between the parts (`10:121010256:A:G`, `1-55516888-G-GA`); Ensembl `ENS[A-Z]*[GTPE]\d{11}`, UniProt
     `[OPQ][0-9][A-Z0-9]{3}[0-9]`, dbSNP `rs\d{3,10}`, Illumina CpG probes `c[gh]\d{8}`. A note's files get the same
     forms blanked in every cell and line.
 
@@ -409,10 +410,17 @@ that keeps irresponsible research off the Mothership. There is no anonymous rese
   reason after `decide` (with `Project: <title>` when the note names one). A reply never contains another sender's address or note.
 - **Shared files** (`mother research fetch --link <Drive link> [--check] [--out <file>]`): a file a researcher shared
   with the service account as viewer, read by the Drive API only. `--check` reads its name, type, size, sha256 and
-  revision; a download is never asked to override Google's malware flag. Only csv, tsv, md and json are taken,
-  recognised by content, at most 9 MB; images, video and audio are refused from their Drive type, before any
-  download. Spreadsheet formulas are neutralised and text gets the §3 rules. A chart is Vega-Lite JSON with its
-  data inline: no `url`, `href` or `image` mark, at most 5,000 rows (`BAD_CHART`).
+  revision; a download is never asked to override Google's malware flag. Only csv, tsv, md, json and svg are
+  taken, recognised by content, at most 9 MB; pictures, video and audio are refused from their Drive type, before any
+  download (an svg, `image/svg+xml`, is read as text). Spreadsheet formulas are neutralised and text gets the §3
+  rules. A chart is Vega-Lite JSON with its data inline: no `url`, `href` or `image` mark, at most 5,000 rows
+  (`BAD_CHART`). An SVG figure holds drawn shapes and text only (`BAD_SVG` otherwise): SVG elements `svg g defs
+  symbol use path rect circle ellipse line polyline polygon text tspan title desc style clipPath mask
+  linearGradient radialGradient stop marker pattern metadata`, and RDF, Dublin Core and Creative Commons elements
+  inside `metadata`; no `image`, `script`, `foreignObject`, animation or filter, no event attribute (`on...`), no
+  `href` but `#id`, no CSS `url()` but `url(#id)`, `@import`, `javascript:` or `expression(`; no entity, CDATA or
+  processing instruction past the XML declaration, a DOCTYPE only naming the SVG DTD. Its text, titles, metadata and
+  comments get the §3 rules.
   Google Docs, Sheets and Slides are refused (no fixed bytes). With `--link`, the checked copy goes to `--out`, never
   to the store; a note's own Drive file is fetched with `--receipt` and `--name` (Files above).
 - **Daily digest** (`mother research digest --date <YYYY-MM-DD>`): that day's received, reviewed and decided notes with

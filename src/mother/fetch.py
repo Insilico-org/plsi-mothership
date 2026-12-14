@@ -66,8 +66,8 @@ def _drive(store: Store, file_id: str, check_only: bool) -> tuple[dict[str, Any]
     info = {"name": meta.get("name"), "type": meta.get("mimeType"), "size": int(meta.get("size") or 0),
             "sha256": meta.get("sha256Checksum"), "revision": meta.get("headRevisionId"),
             "modified": meta.get("modifiedTime")}
-    if str(info["type"]).startswith(("image/", "video/", "audio/")):
-        raise Refused("images, video and audio are never fetched", code="BAD_FILE_TYPE")
+    if str(info["type"]).startswith(("image/", "video/", "audio/")) and info["type"] != "image/svg+xml":
+        raise Refused("pictures, video and audio are never fetched (an SVG figure is checked as text)", code="BAD_FILE_TYPE")
     if info["size"] > filecheck.MAX_BYTES:
         raise Refused("file too large", code="BAD_FILE")
     audit.record(store, "research_fetch_check" if check_only else "research_fetch", file_id)
