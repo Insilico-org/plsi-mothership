@@ -12,6 +12,7 @@ from mother import gate, note, svg
 from mother.errors import Refused, violation
 
 MAX_BYTES = 9_000_000
+PDF_MAX_BYTES = 30_000_000  # a publication's PDFs (`mother project present`): a manuscript, not a dataset
 MAX_ROWS = 5_000
 VEGA_LITE = "https://vega.github.io/schema/vega-lite/"
 FORMULA = ("=", "+", "-", "@")

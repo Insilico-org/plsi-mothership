@@ -12,7 +12,8 @@ sender's address; a research note through the relay is refused there.
 ## Steps
 
 1. **Intake.** Read the new emails to the Mother's `+research` address only, oldest first. A wake for one arriving
-   email does steps 1-3 for it alone; the daily run reads the day's emails again (intake knows a repeat). For each:
+   email does steps 1-3 for it alone; the daily run reads the day's emails again (intake knows a repeat). Read the
+   spam folder too: it can hold a `PLSI research note:` email. For each:
    - Save the raw email as received (the whole message, headers included, byte for byte) to
      `<work>/research/<random>.eml`. When the saved email does not hold its `.json` attachment, save that file
      unchanged to `<work>/research/<random>.json` and add `--attachment <that file>`; the same for its one `.zip`
@@ -29,7 +30,7 @@ sender's address; a research note through the relay is refused there.
      `path` and `rule`, never the values, and when its hint says the note was made by an older PLSI, first: "This note
      was made by an older version of PLSI than the Mothership runs. Please update PLSI to version <the version in
      the hint> or later (ask your PLSI to "update PLSI") and send the note again." (only a newer major or minor
-     release asks this; a patch release never does); `TOO_MANY_PENDING` -> new notes are taken once earlier ones are decided;
+     release asks this; a patch release never does);
      `NO_BUNDLE`, `BAD_BUNDLE`, `HASH_MISMATCH` -> the files must come as one zip holding exactly the note's files,
      unchanged; `NO_RESEARCH_NOTE` -> the email holds no PLSI research note (the PLSI subject and one plsi block, sent
      by PLSI); `BAD_SENDER` -> no reply (there is no single sender to reply to). Delete the work files whatever the
@@ -99,6 +100,12 @@ sender's address; a research note through the relay is refused there.
    never-accept note's reply names the category only. A note rejected for self-harm content also gets, in that
    reply: "If you are struggling, please contact a local crisis line or your local emergency number (112 in the EU,
    911 in the US)." Before saying a note waits, check `mother research show --receipt <r>`.
+
+   **Gazette.** An accepted note whose project's credit says `publish: true` goes on in the same run:
+   `mother project publish --receipt <r>`, `mother project present --id <id>` (`--pdf <link>` for each PDF the
+   contributor shared with the service account), `mother project gazette --id <id>`, then the steward alert
+   (`mother.md` §5) "ready for the Gazette: <id>". PDFs pass no gate: name each one in that note's decision card,
+   and a PDF the steward has not seen waits for their yes. Never make or edit `publication/` by hand.
 4. **Digest.** `mother research digest --date <today, YYYY-MM-DD>`. Write a short digest for the stewards: counts
    received, reviewed and decided, each decided note's claims, grade and `dmarc` with its decision, what still waits;
    receipts, never addresses. Send it to the stewards, save the text to `<work>/research/digest_<YYYYMMDD>.md` (the

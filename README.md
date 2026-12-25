@@ -82,7 +82,8 @@ weekly summary: where setup takes time, what frustrates people, and what they su
 
 ## For developers and stewards
 
-Upgrading a running Mothership: `migration/v0.3.0.md` (the Mother bot and each steward's machine).
+Upgrading a running Mothership: `migration/` (one file per release that needs steps: the Mother bot and each
+steward's machine).
 
 The exact message formats, endpoints and storage layout are in [contracts/WIRE.md](contracts/WIRE.md), the one
 contract PLSI, the relay and the Mother all follow. Changing it means updating all three at once.
@@ -91,7 +92,7 @@ contract PLSI, the relay and the Mother all follow. Changing it means updating a
 contracts/WIRE.md   the contract between PLSI, the relay and the Mother
 relay/              the relay (Cloudflare Pages Functions); see relay/README.md
 mother.md           first-run setup for the Mother's Grok Bot
-steward.md          setup for a steward's own computer
+steward.md          setup for a steward's own computer; §7, stewardship of the HLT server (`mother hlt`)
 persona.md          the Mother's rules
 skills/             how the Mother reviews, decides and replies
 src/mother/         the `mother` command-line tool the Mother uses; see src/mother/README.md

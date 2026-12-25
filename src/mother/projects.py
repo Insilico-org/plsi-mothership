@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from mother import audit, clock, gate, mail, research
+from mother import audit, clock, fetch, filecheck, gate, mail, research
 from mother.errors import GateFailed, NotFound, Refused, violation
 from mother.store import Store, read_json, write_json
 from mother.vocab import Dmarc, Kind, ProjectAction, ProjectStatus, Sender
@@ -91,6 +91,15 @@ def _credit(notes: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
     return next((note["credit"] for _, note in reversed(notes) if isinstance(note.get("credit"), dict)), {})
 
 
+def _consent(notes: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+    """The credit, only when it says publish: true (NO_CONSENT otherwise)."""
+    credit = _credit(notes)
+    if credit.get("publish") is not True:
+        raise Refused("the contributor has not agreed to show this project in the Gazette", code="NO_CONSENT",
+                      hint="the contributor sends a new note of the project with credit {\"publish\": true}; accept it, then run this again")
+    return credit
+
+
 def create_project(store: Store, receipt: str) -> dict[str, Any]:
     """Open the WORKSPACE stage of an ACCEPTED note's project: make the stable, invite-only folder and register it.
     Nothing is public-shared here — the workspace is private; `mother project gazette` later takes it public."""
@@ -116,6 +125,57 @@ def create_project(store: Store, receipt: str) -> dict[str, Any]:
     return _summary(entry)
 
 
+SUMMARY = "summary.md"
+
+
+def present(store: Store, project_id: str, pdf_links: list[str]) -> dict[str, Any]:
+    """Build publication/ from the contributor's yes: summary.md, the accepted notes' files under data/, and PDFs
+    they shared with the service account (copied Drive-side). Public-sharing stays with `project gazette`."""
+    entry, notes = _entry(store, project_id), _accepted(store, project_id)
+    credit = _consent(notes)
+    publication = _publication(project_id)
+    if store.exists(publication):
+        raise Refused("the project already has a publication/ folder", code="ALREADY_PRESENTED",
+                      hint="mother project gazette --id <id>")
+    pdfs = [_pdf(store, link) for link in pdf_links]  # every PDF is checked before anything is written
+    if len({name for _, name in pdfs}) < len(pdfs):
+        raise Refused("two shared PDFs have the same name", code="BAD_FILE", hint="rename one in Drive, then present again")
+    shown = [SUMMARY]
+    try:  # all or nothing: a half-built publication/ would pass the ALREADY_PRESENTED check and could go public
+        for pdf_id, name in pdfs:  # the copies that can fail on Drive's side (quota, copying disabled) go first
+            store.copy_shared(pdf_id, f"{publication}/{name}")
+            shown.append(name)
+        store.write(f"{publication}/{SUMMARY}", _summary_text(entry["title"], credit, notes[-1][1]))
+        for at, _ in notes:
+            for path in store.list(f"{at}/files"):
+                name = f"data/{path.rsplit('/', 1)[-1]}"
+                if name not in shown:  # the same name in a later note: the oldest note's file is kept
+                    store.write(f"{publication}/{name}", store.read(path))
+                    shown.append(name)
+    except Exception:
+        store.delete(publication)
+        raise
+    audit.record(store, "project_present", project_id)
+    return {"project_id": project_id, "presented": shown}
+
+
+def _summary_text(title: str, credit: dict[str, Any], note: dict[str, Any]) -> str:
+    claims = [f"**{item.get('grade', '')}.** {item.get('claim', '')}" for item in note.get("items") or []]
+    who = [f"Contributor: {credit['contributor']}"] if credit.get("contributor") else []
+    return "\n\n".join([f"# {title}", *who, *claims, note.get("report") or "", "Research summary, not medical advice."]) + "\n"
+
+
+def _pdf(store: Store, link: str) -> tuple[str, str]:
+    pdf_id = fetch.file_id(link)
+    meta = fetch.shared(store, pdf_id)
+    name = str(meta.get("name") or "").translate(str.maketrans("/\\:", "___"))
+    if meta.get("mimeType") != "application/pdf" or not name.lower().endswith(".pdf"):
+        raise Refused("only PDF files go into a publication", code="BAD_FILE_TYPE")
+    if int(meta.get("size") or 0) > filecheck.PDF_MAX_BYTES:
+        raise Refused("PDF too large for a publication", code="BAD_FILE")
+    return pdf_id, name
+
+
 def go_gazette(store: Store, project_id: str) -> dict[str, Any]:
     """The GAZETTE stage: a steward approves and takes the project public. Only projects/<id>/publication/ is ever
     public-shared (never the working dir); the MeSH tags of the accepted note are aggregated and the status becomes
@@ -125,12 +185,9 @@ def go_gazette(store: Store, project_id: str) -> dict[str, Any]:
     publication = _publication(project_id)
     if not store.exists(publication):
         raise Refused("the project has no publication/ subfolder to present yet", code="NO_PUBLICATION",
-                      hint="the team adds projects/<id>/publication/ with what to show, then run this again")
+                      hint="mother project present --id <id> (add --pdf for shared PDFs), then run this again")
     notes = _accepted(store, project_id)
-    credit = _credit(notes)
-    if credit.get("publish") is not True:
-        raise Refused("the contributor has not agreed to show this project in the Gazette", code="NO_CONSENT",
-                      hint="the contributor sends a new note of the project with credit {\"publish\": true}; accept it, then run this again")
+    credit = _consent(notes)
     index = _load(store)
     entry = index[project_id]
     entry["publication_url"] = store.link(publication)  # ONLY the publication subfolder is public-shared

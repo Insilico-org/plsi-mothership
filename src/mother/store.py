@@ -224,6 +224,12 @@ class DriveStore:
         """The file's bytes; never with acknowledgeAbuse, so a file flagged as malware is not fetched."""
         return self.files.get_media(fileId=file_id, **self.common).execute()
 
+    def copy_shared(self, file_id: str, path: str) -> None:
+        """Copy a file shared with the service account to `path`, Drive-side (its bytes never pass through here)."""
+        parts = _parts(path)
+        self.files.copy(fileId=file_id, body={"name": parts[-1], "parents": [self._folder(parts[:-1])["id"]]},
+                        fields="id", **self.common).execute()
+
     def read(self, path: str) -> str:
         item = next((i for i in self._all(_parts(path)) if i["mimeType"] != FOLDER), None)
         if item is None:

@@ -45,9 +45,10 @@ class EnvironmentProblem(MotherError):
 class NetworkError(EnvironmentProblem):
     code = "NETWORK_ERROR"
 
-    def __init__(self, message: str, *, status: int | None = None, **kw) -> None:
+    def __init__(self, message: str, *, status: int | None = None, details: dict | None = None, **kw) -> None:
         super().__init__(message, **kw)
         self.status = status
+        self.details = details  # what a refusal names beyond `error` (the HLT server's candidates, missing rows...)
 
 
 def violation(path: str, rule: str) -> dict[str, str]:

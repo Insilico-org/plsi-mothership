@@ -17,12 +17,11 @@ from collections import defaultdict
 from typing import Any
 
 from mother import audit, bundle, clock, flags, gate, mail
-from mother.errors import GateFailed, NotFound, Refused
+from mother.errors import GateFailed, NotFound, Refused, violation
 from mother.store import Store, append_jsonl, new_receipt, read_json, read_jsonl, write_json
-from mother.vocab import DECIDED, Decision, NoteStatus, ResearchEntry, Sender, Verdict
+from mother.vocab import DECIDED, Decision, Kind, NoteStatus, ResearchEntry, Sender, Verdict
 
 LOG = "research/log.jsonl"
-MAX_PENDING = 5  # notes one sender may have waiting for a decision
 PENDING = "research/pending"
 SENDERS = "research/senders.json"  # address -> pseudonymous folder id; an address leaves it with its last note
 CLAIM_CHARS = 160
@@ -174,14 +173,13 @@ def intake(store: Store, raw: bytes, attachment: bytes | None = None, zipped: by
     except GateFailed as exc:
         exc.hint = _outdated(text) or exc.hint
         raise
+    if doc["kind"] != Kind.RESEARCH_NOTE:  # another email kind (feedback, a project invite) is never stored as a note
+        raise GateFailed([violation("kind", "not_research_note")])
     log, folders, text = _log(read_jsonl(store, LOG)), _folders(store), gate.canonical(doc)
     mine = [r for r, at in folders.items() if _signer(store, at).get("address") == address]
     if rid := next((r for r in mine if store.read(f"{folders[r]}/note.json") == text), None):
         return _answer(doc, rid, _status(log, rid), dmarc, address, media, repeat=True)  # one email taken twice
     kept = bundle.unpack(doc, zipped)
-    if len(_undecided(log, mine)) >= MAX_PENDING:
-        raise Refused("this sender already has notes waiting for a decision", code="TOO_MANY_PENDING",
-                      hint="reply that new notes are taken once earlier ones are decided")
     rid = new_receipt()
     home, senders = _home(store, doc, address)
     base = f"{PENDING}/{home}/{rid}"

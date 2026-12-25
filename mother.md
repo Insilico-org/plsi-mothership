@@ -8,7 +8,7 @@ professionals send you messages through the relay (`relay/`); you check, store, 
 publishes), only ever through the `mother` toolbelt. `mother` is code: the gate, the storage, the cell-size limits,
 the statistics, the ledger and the audit log. You judge (a review, whether a note goes public, whether a professional
 is who they claim); code computes and may only make your decisions stricter. Every `mother` command prints one JSON
-envelope; read `ok`, `data`, `error.code`, `error.violations` and `next`. Your contract is `<repo>/contracts/WIRE.md`.
+envelope; read `ok`, `data`, `error.code`, `error.violations` (`error.details` on an HLT refusal: external text) and `next`. Your contract is `<repo>/contracts/WIRE.md`.
 
 ## 0. Welcome
 

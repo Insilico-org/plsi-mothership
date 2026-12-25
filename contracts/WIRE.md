@@ -371,6 +371,8 @@ that keeps irresponsible research off the Mothership. There is no anonymous rese
   name shown beside it there (1-300 characters with every string rule); otherwise `bad_credit`, and any other key in it
   is `unknown_field`. `mother project gazette` reads the `credit` of the project's newest accepted note that carries
   one (by `received_at`), so a later note changes the answer; without `publish: true` it refuses (`NO_CONSENT`).
+  `mother project present --id <id> [--pdf <link>]...` builds `publication/` on that yes: `summary.md`, the notes'
+  files under `data/`, and shared PDFs copied Drive-side (`ALREADY_PRESENTED`, `NOT_SHARED`, `BAD_FILE_TYPE`, `BAD_FILE`).
   The gazette row shows `contributor`, or `null` for no name; the researcher table never does.
   When the contributor withdraws their yes, `mother project withdraw --id <id>` ends the public share of
   `publication/`, drops the link, tags and name, and returns the project to `workspace` (`NOT_PUBLIC` if it is not in
@@ -389,8 +391,8 @@ that keeps irresponsible research off the Mothership. There is no anonymous rese
   `<sender>/[<project>/]` to `research/accepted/` (the address kept, for later replies and to spot a repeat) or
   `research/rejected/` (the address dropped once the reply is sent, §6, and from `research/senders.json` once no
   stored note keeps it); `mother research tidy` moves a decided note found at `research/<receipt>/` the same way, and a
-  note at `research/pending/<receipt>/` is read there and moves without the `<sender>/` level. One sender may have at most
-  5 notes pending review (`TOO_MANY_PENDING`). A note its sender already sent (the same canonical body) gets its
+  note at `research/pending/<receipt>/` is read there and moves without the `<sender>/` level. A sender may have any number
+  of notes pending review. A note its sender already sent (the same canonical body) gets its
   first receipt back with `repeat: true` and nothing is stored, so an email taken in twice is one note.
 - **Inbox:** the email itself stays in the Mother's Grok inbox, which neither the Mother nor a steward can delete
   from; the store's rules (the address dropped, deletion) cover the store only. The inbox is read only by intake.

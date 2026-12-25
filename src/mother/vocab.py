@@ -180,6 +180,21 @@ class Decision(StrEnum):
 DECIDED = frozenset(Decision)
 
 
+class HltDecision(StrEnum):
+    """A steward's decision on an HLT item, after its card (`mother hlt decide`)."""
+    PUBLISH = "publish"
+    RETURN = "return"
+    REJECT = "reject"
+    DISMISS = "dismiss"  # a flagged item's flags were wrong: it goes back where it was
+
+
+class PaperCheck(StrEnum):
+    """Whether a sampled row's evidence sentence is in its paper's open text (`mother hlt read`)."""
+    FOUND = "found"
+    NOT_FOUND = "not_found"  # open text read, the sentence is not in it
+    NO_OPEN_TEXT = "no_open_text"  # no abstract or open full text to read
+
+
 class ResearchEntry(StrEnum):
     """`research/log.jsonl` entry types (WIRE §6, §7)."""
     REVIEW = "review"
