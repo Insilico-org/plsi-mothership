@@ -45,8 +45,14 @@ def _table(text: str, delimiter: str) -> str:
     out = io.StringIO()
     writer = csv.writer(out, delimiter=delimiter, lineterminator="\n")
     for row in csv.reader(io.StringIO(text), delimiter=delimiter):
-        writer.writerow(["'" + c if _formula(c) else c for c in row])
+        writer.writerow([safe_cell(c) for c in row])
     return out.getvalue()
+
+
+def safe_cell(cell: str) -> str:
+    """A CSV cell a spreadsheet keeps as text: one starting like a formula (`=`, `+`, `-`, `@`, not a number) gets a
+    leading apostrophe."""
+    return "'" + cell if _formula(cell) else cell
 
 
 def _formula(cell: str) -> bool:

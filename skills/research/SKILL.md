@@ -59,6 +59,15 @@ sender's address; a research note through the relay is refused there.
 
    A note on the never-accept list gets verdict `reject` and notes naming the category only, never quoting it.
 
+   **A hypothesis note** (`hypotheses: true` in `mother research list`: every item `hypothesis_only`, from a PLSI
+   research run) is judged as ideas, not findings: sources are optional. Each hypothesis is one testable sentence
+   about aging biology or a longevity intervention in general (never about the sender or one person), its
+   `falsified_by` names something observable, its `next_step` is a test someone could run, and it is not already
+   in the bank (`mother hypotheses list --term <key word>`); the never-accept list applies as for any note. A note
+   with some good and some weak hypotheses gets `revise`, naming the items. The steward's review is the last check for a
+   hypothesis about the sender or one person. Accepted, its items join the hypothesis bank, which only the Insilico
+   team reads (`mother hypotheses export`); it is never published.
+
    Write the grade and reasons (one line each) to `<work>/research/<random>.txt`, then:
 
    ```bash

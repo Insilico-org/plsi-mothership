@@ -368,6 +368,15 @@ def sha256_hex(data: str | bytes) -> str:
     return hashlib.sha256(data.encode("utf-8") if isinstance(data, str) else data).hexdigest()
 
 
+def write_private(path: Path, text: str) -> None:
+    """A local file only its owner can read (owner-only from creation; an existing file keeps its old mode otherwise)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.chmod(path, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 def read_json(store: Store, path: str, default: Any = None) -> Any:
     """The document at `path`; `default` when it is missing and a default is given, else NotFound."""
     try:

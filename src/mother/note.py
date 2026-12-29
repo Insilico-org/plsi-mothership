@@ -177,3 +177,10 @@ def check(items: list[dict[str, Any]], report: Any = None) -> list[dict[str, str
             elif key in item and entry:
                 out += [violation(f"{at}[{m}]", "bad_context") for m, e in enumerate(item[key]) if not entry(e, cited)]
     return out
+
+
+def is_hypotheses(doc: dict[str, Any]) -> bool:
+    """A hypothesis note: every item `hypothesis_only`. Accepted, its items are the hypothesis bank (mother.hypotheses)."""
+    items = doc.get("items")
+    return isinstance(items, list) and bool(items) and all(
+        isinstance(i, dict) and i.get("evidence_class") == "hypothesis_only" for i in items)

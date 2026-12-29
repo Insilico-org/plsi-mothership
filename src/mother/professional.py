@@ -6,13 +6,12 @@ or token."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any
 
 from mother import audit, clock, net
 from mother.errors import UsageError
-from mother.store import Store, append_jsonl, read_jsonl
+from mother.store import Store, append_jsonl, read_jsonl, write_private
 from mother.vocab import Role, Scope
 
 MAX_DAYS = 366
@@ -28,11 +27,7 @@ def invite(store: Store, role: str, scopes: list[str], days: int, out: str) -> d
     reply = net.call("/admin/invite", {"role": role, "scopes": scopes, "days": days},
                      "make an invite (id, link and exp)", "id", "link", "exp")
     path = Path(out)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # owner-only from creation
-    os.chmod(path, 0o600)  # a file that already existed keeps its old mode otherwise
-    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-        f.write(reply["link"] + "\n")
+    write_private(path, reply["link"] + "\n")
     row = {"id": reply["id"], "role": role, "scopes": scopes, "days": days, "invited": clock.stamp(), "exp": reply["exp"]}
     append_jsonl(store, INVITES, row)
     audit.record(store, "professional_invite", reply["id"])

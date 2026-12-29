@@ -18,6 +18,7 @@ from typing import Any
 
 from mother import audit, bundle, clock, flags, gate, mail
 from mother.errors import GateFailed, NotFound, Refused, violation
+from mother.note import is_hypotheses
 from mother.store import Store, append_jsonl, new_receipt, read_json, read_jsonl, write_json
 from mother.vocab import DECIDED, Decision, Kind, NoteStatus, ResearchEntry, Sender, Verdict
 
@@ -76,6 +77,13 @@ def _undecided(log: Log, rids: list[str]) -> list[str]:
 
 def _note(store: Store, at: str) -> dict[str, Any]:
     return json.loads(store.read(f"{at}/note.json"))
+
+
+def accepted(store: Store) -> list[tuple[str, str, dict[str, Any]]]:
+    """Every accepted note as (receipt, accepted at, note), in receipt order."""
+    decided = {e["receipt"]: e["at"] for e in read_jsonl(store, LOG)
+               if e["type"] == ResearchEntry.DECISION and e["decision"] == Decision.ACCEPTED}
+    return [(rid, decided[rid], _note(store, at)) for rid, at in _folders(store).items() if rid in decided]
 
 
 def _signer(store: Store, at: str) -> dict[str, Any]:
@@ -214,7 +222,7 @@ def _item(store: Store, log: Log, folders: dict[str, str], rid: str) -> dict[str
     at = _where(folders, rid)
     doc = _note(store, at)
     return {"receipt": rid, **_meta(store, at), "status": _status(log, rid), "plsi_version": gate.version(doc),
-            "claims": _claims(doc), **_project(doc)}
+            "claims": _claims(doc), **_project(doc), "hypotheses": is_hypotheses(doc)}
 
 
 def listing(store: Store, project: str | None = None) -> list[dict[str, Any]]:

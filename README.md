@@ -77,6 +77,11 @@ approve it. The note is signed with your address, so the Mothership can reply, a
 stands behind it. The Mother reviews each note, a steward decides on it, and you get a reply with the decision.
 Data files attached to a note are checked the same way as shared data.
 
+**The hypothesis bank.** If you agree once, the testable ideas your PLSI research runs come up with are sent the
+same way, as hypothesis notes (PLSI sends them at most weekly), under a name you choose or none. A steward reviews
+each one; accepted ones join a bank that Insilico's scientists use to choose what to test in target discovery. The
+bank is not published.
+
 Feedback on PLSI also goes by email and needs no joining. It is stored without your address. The stewards see a
 weekly summary: where setup takes time, what frustrates people, and what they suggest.
 
