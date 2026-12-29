@@ -15,13 +15,12 @@ PLSI itself, the part on your computer, lives in the PLSI repository.
 
 ## What you can share
 
-You choose each kind separately when you join:
+When you join, you choose "Deidentified health data", which shares two kinds:
 
 - **Your health states**: values PLSI computed from your records, such as blood markers, and your medications and
   conditions as standard medical codes. Each is dated to the month.
-- **Your life story**: health events from your history, such as conditions, treatments and lifestyle periods, as
+- **Your health history**: health events from your history, such as conditions, treatments and lifestyle periods, as
   standard medical codes. Each is dated to the year.
-- **Your prediction scores**: how well PLSI's predictions matched your later results, as counts and averages only.
 
 Each file describes you only by sex, a five-year age band and, if you gave one, a broad ethnicity group.
 
