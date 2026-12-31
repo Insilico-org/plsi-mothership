@@ -1,5 +1,6 @@
 """Paper and registry lookups for an HLT steward (`mother hlt read`): does each cited PMID, DOI, NCT number and drug
-label resolve, and is a row's evidence sentence in its paper's abstract or open full text (Europe PMC)."""
+label resolve, and is a row's evidence sentence in its paper's abstract or open full text (Europe PMC, or NCBI's PubMed
+and PMC when Europe PMC fails)."""
 
 from __future__ import annotations
 
@@ -8,14 +9,17 @@ import json
 import os
 import re
 import unicodedata
+import xml.etree.ElementTree as ET
 from typing import Any
 from urllib.parse import quote
 
 from mother import net
+from mother.errors import NetworkError
 from mother.vocab import PaperCheck
 
 EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
-PUBMED = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&tool=plsi-mother"
+EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+PUBMED = f"{EUTILS}/esummary.fcgi?db=pubmed&retmode=json&tool=plsi-mother"
 NCBI = ("NCBI_EMAIL", "NCBI_API_KEY")  # optional, from the secret store: NCBI's contact and its higher rate limit
 IDS = {  # kind -> how it is written in a ref
     "pmid": re.compile(r"\bPMID:?\s*(\d{1,9})\b|^(\d{1,9})$", re.I),
@@ -45,13 +49,44 @@ def _json(url: str) -> dict[str, Any]:
     return doc if isinstance(doc, dict) else {}
 
 
+def _ncbi() -> str:
+    return "".join(f"&{k.split('_', 1)[1].lower()}={quote(os.environ[k])}" for k in NCBI if os.environ.get(k))
+
+
 def paper(pmid: str) -> dict[str, str]:
-    """The paper's open texts by name (`abstract`, `full_text`), each empty when Europe PMC has none."""
-    hits = (_json(f"{EPMC}/search?query=EXT_ID:{pmid}%20AND%20SRC:MED&resultType=core&format=json")
-            .get("resultList") or {}).get("result") or []
-    hit = hits[0] if hits else {}
-    full = net.public(f"{EPMC}/{hit['pmcid']}/fullTextXML") if hit.get("pmcid") and hit.get("isOpenAccess") == "Y" else None
-    return {"abstract": hit.get("abstractText") or "", "full_text": full.decode("utf-8", "replace") if full else ""}
+    """The paper's open texts by name (`abstract`, `full_text`), each empty when it has none. Europe PMC first; when it
+    fails, PubMed gives the abstract and PMC the full text, so one service down never stops a read."""
+    try:
+        hits = (_json(f"{EPMC}/search?query=EXT_ID:{pmid}%20AND%20SRC:MED&resultType=core&format=json")
+                .get("resultList") or {}).get("result") or []
+        hit = hits[0] if hits else {}
+    except NetworkError:
+        hit = _pubmed(pmid)
+    pmcid = hit.get("pmcid") if hit.get("isOpenAccess", "Y") == "Y" else None
+    return {"abstract": hit.get("abstractText") or "", "full_text": _full(pmcid) if pmcid else ""}
+
+
+def _pubmed(pmid: str) -> dict[str, str]:
+    """The paper's abstract and PMCID from PubMed, as Europe PMC's search names them."""
+    body = net.public(f"{EUTILS}/efetch.fcgi?db=pubmed&retmode=xml&tool=plsi-mother{_ncbi()}&id={pmid}")
+    try:
+        root = ET.fromstring(body) if body else None
+    except ET.ParseError:
+        root = None
+    if root is None or (art := root.find("PubmedArticle")) is None:
+        return {}
+    abstract = " ".join("".join(t.itertext()) for t in art.iterfind("MedlineCitation/Article/Abstract/AbstractText"))
+    pmc = art.find("PubmedData/ArticleIdList/ArticleId[@IdType='pmc']")
+    return {"abstractText": abstract, **({"pmcid": pmc.text.strip()} if pmc is not None and pmc.text else {})}
+
+
+def _full(pmcid: str) -> str:
+    """The open full text (JATS XML): Europe PMC's, else PMC's own."""
+    try:
+        body = net.public(f"{EPMC}/{pmcid}/fullTextXML")
+    except NetworkError:
+        body = net.public(f"{EUTILS}/efetch.fcgi?db=pmc&retmode=xml&tool=plsi-mother{_ncbi()}&id={pmcid.upper().removeprefix('PMC')}")
+    return body.decode("utf-8", "replace") if body else ""
 
 
 def find(evidence: str, texts: dict[str, str]) -> dict[str, Any]:
@@ -88,8 +123,7 @@ def resolve(ids: dict[str, set[str]]) -> list[dict[str, Any]]:
     """Each id: does it resolve; a PMID also gives its title and year and whether it was retracted."""
     out = []
     pmids = sorted(ids.get("pmid", set()))
-    extra = "".join(f"&{k.split('_', 1)[1].lower()}={quote(os.environ[k])}" for k in NCBI if os.environ.get(k))
-    found = _json(f"{PUBMED}{extra}&id={','.join(pmids)}").get("result") or {} if pmids else {}
+    found = _json(f"{PUBMED}{_ncbi()}&id={','.join(pmids)}").get("result") or {} if pmids else {}
     for pmid in pmids:
         doc = found.get(pmid) or {}
         ok = bool(doc.get("title")) and not doc.get("error")
